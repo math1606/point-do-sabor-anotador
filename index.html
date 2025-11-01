@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Point do Sabor - Anotador de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+    /* === Variáveis de Cores (Suas Cores Originais Mantidas) === */
+    :root {
+        --cor-fundo-principal: #F4F6F9; /* Cinza claro suave */
+        --cor-bloco-fundo: #FFFFFF;
+        --cor-destaque-primaria: #FF6B6B; /* SEU VERMELHO/ROSA ORIGINAL */
+        --cor-destaque-secundaria: #2EC4B6; /* SEU CIANO/VERDE ORIGINAL */
+        --cor-texto-principal: #2C3E50; /* Cinza azulado escuro (melhor contraste) */
+        --cor-sombra: 0 6px 20px rgba(0, 0, 0, 0.1); /* Sombra mais suave e definida */
+    }
+
+    /* ESTILOS BASE */
+    html, body { height: 100%; }
+    body {
+        font-family: 'Open Sans', sans-serif;
+        margin: 0; padding: 0;
+        background-color: var(--cor-fundo-principal); 
+        color: var(--cor-texto-principal);
+        display: flex; flex-direction: column;
+        /* CORREÇÃO: Removido overflow: hidden; */
+    }
+    header {
+        background-color: var(--cor-bloco-fundo);
+        padding: 15px 30px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05); /* Sombra mais leve no header */
+        display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; 
+    }
+    .header-info h1 { 
+        margin: 0; 
+        color: var(--cor-destaque-primaria); 
+        font-size: 2.2em; 
+        font-family: 'Poppins', sans-serif; 
+        font-weight: 700;
+    }
+    .header-info span { font-size: 0.9em; color: #7f8c8d; }
+    
+    /* NOVO BOTÃO DE NAVEGAÇÃO E GRUPO DE LINKS */
+    .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .ifood-link img { width: 70px; height: auto; transition: transform 0.2s; }
+    .ifood-link img:hover { transform: scale(1.05); }
+
+    .btn-cozinha {
+        background-color: var(--cor-destaque-secundaria);
+        color: white;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        text-decoration: none;
+        font-family: 'Poppins', sans-serif;
+    }
+    .btn-cozinha:hover {
+        background-color: #1a968a;
+    }
+
+    /* --- AJUSTES DE COMPACTAÇÃO (MANTIDOS E AJUSTADOS) --- */
+    .main-content {
+        flex-grow: 1; display: flex; padding: 20px; gap: 20px; 
+        /* CORREÇÃO: Removido overflow: hidden; */
+    }
+    
+    .cardapio-container { flex: 3; display: flex; flex-direction: column; overflow-y: hidden;}
+    
+    h2 { 
+        color: var(--cor-texto-principal); 
+        margin-top: 0; 
+        border-bottom: 2px solid var(--cor-destaque-secundaria); 
+        padding-bottom: 10px; 
+        font-family: 'Poppins', sans-serif;
+        font-weight: 500;
+        font-size: 1.6em; 
+    }
+    
+    .cardapio {
+        display: grid; 
+        grid-template-columns: repeat(3, 1fr); 
+        gap: 15px; 
+        overflow-y: auto; 
+        padding-right: 10px; 
+    }
+    
+    .item-card {
+        background-color: var(--cor-bloco-fundo); 
+        border-radius: 15px; 
+        padding: 10px 15px 20px 15px; 
+        text-align: center;
+        box-shadow: var(--cor-sombra); 
+        cursor: pointer; 
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex; flex-direction: column; justify-content: flex-start;
+        min-height: 350px;
+    }
+    .item-card:hover { transform: translateY(-7px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); }
+    
+    .item-card img {
+        width: 100%; 
+        height: 200px; 
+        object-fit: cover; 
+        object-position: center; 
+        margin-bottom: 10px;
+        border-radius: 10px;
+    }
+
+    .item-card h3 { 
+        margin: 5px 0 2px 0; font-size: 1.2em; font-family: 'Poppins', sans-serif;
+        color: var(--cor-texto-principal);
+    }
+    .item-card p { 
+        margin: 0 0 10px 0; font-size: 0.9em; color: #95a5a6; flex-grow: 1; 
+        max-height: 3.6em; overflow: hidden;
+    }
+    .item-card strong { 
+        color: var(--cor-destaque-primaria); font-size: 1.5em; font-weight: 700;
+        margin-top: auto; 
+    }
+    
+    .item-card.bebida { border: 3px solid var(--cor-destaque-secundaria); } 
+
+    /* === BLOCO COMANDA/ADMIN: AGORA DEDICADO APENAS À ANOTAÇÃO === */
+    .comanda-admin {
+        flex: 1; /* Permite que ele se ajuste melhor ao lado do cardápio */
+        background-color: var(--cor-bloco-fundo); 
+        padding: 15px 25px; /* Padding ajustado */
+        border-radius: 15px; 
+        box-shadow: var(--cor-sombra); 
+        display: flex; 
+        flex-direction: column;
+        max-height: 90vh; /* Permite que cresça mas limita para rolagem interna */
+        overflow-y: auto; /* Adiciona rolagem se a lista de pedidos for grande */
+    }
+
+    .comanda-admin h3:first-child { 
+        font-size: 1.5em; 
+        margin-bottom: 10px; 
+    }
+    
+    .comanda-controls {
+        display: flex; gap: 10px; margin-bottom: 10px; 
+    }
+    .comanda-controls input { flex-grow: 1; }
+    .comanda-admin button { 
+        background-color: var(--cor-destaque-primaria); 
+        color: white; font-weight: bold;
+        transition: background-color 0.2s;
+    }
+    .comanda-admin button:hover { background-color: #D65353; } 
+    
+    .comanda-admin label, .comanda-admin select {
+        margin-bottom: 8px; font-size: 0.95em;
+    }
+    
+    /* Comanda Ativa */
+    .selected-comanda {
+        border: 2px dashed var(--cor-destaque-primaria); 
+        background-color: #FFF0F0; 
+        padding: 10px; 
+        border-radius: 10px;
+        margin-top: 10px; 
+        flex-grow: 1; /* Permite que o bloco cresça e ocupe o espaço restante */
+        overflow-y: auto;
+    }
+
+    .selected-comanda strong:first-child { display: block; margin-bottom: 5px; }
+    
+    #totalDaComanda {
+        display: block; margin-top: 10px !important; font-size: 1.6em; 
+        color: var(--cor-destaque-primaria); font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+    }
+    .pedido-item-ativo { 
+        display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+    }
+    .pedido-item-ativo button {
+        padding: 2px 5px;
+        background-color: #ccc;
+        color: #444;
+        font-size: 0.8em;
+    }
+    .pedido-item-ativo button:hover {
+        background-color: #aaa;
+    }
+    .pedido-item-ativo .note {
+        color: var(--cor-destaque-primaria); font-style: normal; 
+    }
+
+    /* ESTILOS DA NOVA TELA DA COZINHA (OCULTA POR PADRÃO) */
+    .kitchen-view {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: var(--cor-fundo-principal);
+        z-index: 100;
+        display: none; /* INICIALMENTE OCULTA */
+        /* padding-top: 80px; REMOVIDO */
+        overflow-y: auto;
+    }
+    .kitchen-content {
+        padding: 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    /* NOVO: Container para alinhar o Botão e o Título H2 */
+    .kitchen-header-bar {
+        display: flex;
+        align-items: center; /* Alinha o botão e o texto verticalmente */
+        justify-content: space-between; /* Move o botão para a esquerda e o H2 para o centro */
+        padding-bottom: 15px; 
+        margin-bottom: 20px; /* Espaçamento entre o cabeçalho e a grid */
+        text-align: center;
+    }
+
+    /* Ajuste do H2 para não ter border-bottom duplicada */
+    .kitchen-content h2 {
+        border-bottom: none;
+        padding-bottom: 0;
+        font-size: 2em;
+        margin: 0;
+        flex-grow: 1; /* Permite que ele empurre o botão de voltar para a esquerda */
+        text-align: center; /* Centraliza o texto do H2 */
+        color: var(--cor-texto-principal);
+    }
+    
+    /* NOVO ESTILO: Botão de voltar dentro da cozinha */
+    .btn-kitchen-back {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background-color: var(--cor-destaque-secundaria);
+        color: white;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        text-decoration: none;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.9em;
+        flex-shrink: 0; /* Impede que o botão encolha */
+    }
+
+    .btn-kitchen-back:hover {
+        background-color: #1a968a;
+    }
+
+    .pedidos-cozinha-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 20px; /* Mantido, mas o margin-bottom do kitchen-header-bar já ajuda */
+    }
+    .comanda-cozinha-item {
+        background-color: var(--cor-bloco-fundo); 
+        border-left: 8px solid var(--cor-destaque-secundaria); 
+        padding: 15px; 
+        border-radius: 8px;
+        box-shadow: var(--cor-sombra);
+    }
+    .comanda-cozinha-item h4 {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        font-size: 1.4em;
+        margin-bottom: 5px;
+        color: var(--cor-texto-principal);
+    }
+    .comanda-cozinha-item .finalizar-btn { 
+        background-color: var(--cor-destaque-secundaria); 
+        color: white;
+        width: 100%; 
+        margin-top: 15px; 
+        font-weight: bold;
+        transition: background-color 0.2s;
+    }
+    .comanda-cozinha-item .finalizar-btn:hover {
+        background-color: #1a968a;
+    }
+    .comanda-cozinha-item ul {
+        list-style-type: disc;
+        padding-left: 20px;
+        margin-top: 10px;
+    }
+
+    /* --- Modais (Mantidos) --- */
+    /* Você deve incluir aqui os estilos dos seus modais que foram omitidos para brevidade (choiceModal, alertModal, noteModal) */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background-color: rgba(0, 0, 0, 0.7); 
+        display: none; 
+        justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-content {
+        background-color: var(--cor-bloco-fundo); padding: 30px; border-radius: 12px; width: 90%; max-width: 450px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); text-align: center;
+    }
+    .modal-options {
+        display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0;
+    }
+    #itemNoteTextarea {
+        width: 300px; 
+    }
+    .modal-option-btn {
+        padding: 12px; border: 1px solid #EEE; border-radius: 8px; background-color: var(--cor-fundo-principal); 
+        color: var(--cor-texto-principal); font-size: 1.0em; font-weight: 600; cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+    }
+    .modal-option-btn:hover {
+        background-color: var(--cor-destaque-secundaria); 
+        color: white; 
+        transform: translateY(-2px);
+    }
+    #btnConfirmNote { background-color: var(--cor-destaque-primaria); color: white; }
+    #btnConfirmNote:hover { background-color: #D65353; }
+    
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="choiceModal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Opção</h3>
+        <div class="modal-options" id="modalOptionsContainer"></div>
+        <button onclick="closeModal('choiceModal')">Cancelar</button>
+    </div>
+</div>
+<div class="modal-overlay" id="alertModal">
+    <div class="modal-content">
+        <h3 id="alertTitle">Aviso</h3>
+        <p id="alertMessage"></p>
+        <button onclick="closeModal('alertModal')">Ok</button>
+    </div>
+</div>
+<div class="modal-overlay" id="noteModal">
+    <div class="modal-content">
+        <h3>Adicionar Observação a <span id="itemNoteName" style="color: var(--cor-destaque-primaria);"></span></h3>
+        <textarea id="itemNoteTextarea" placeholder="Ex: Sem cebola, pão integral, etc." rows="4"></textarea>
+        <div class="modal-options" style="flex-direction: column;">
+            <button id="btnConfirmNote">Adicionar e Confirmar</button>
+            <button id="btnSkipNote">Pular (Sem Observação)</button>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div class="header-info">
+        <h1>Point do Sabor</h1>
+        <span>Telefone: (61) 99109-3281</span>
+    </div>
+    <div class="header-controls">
+        <a href="#" class="btn-cozinha" onclick="toggleKitchenView(event)">Visão Cozinha</a>
+        <a href="https://www.ifood.com.br" target="_blank" class="ifood-link">
+            <img src="assets/ifood.png" alt="iFood">
+        </a>
+    </div>
+</header>
+
+<div class="main-content" id="mainAppView">
+    
+    <div class="cardapio-container">
+        <h2>Cardápio para Anotação</h2> 
+        
+        <div class="cardapio" id="cardapio">
+            </div>
+    </div>
+
+    <div class="comanda-admin">
+        <h3>Anotação de Pedido</h3>
+        <div class="comanda-controls">
+            <input type="text" id="novaComandaNome" placeholder="Mesa / Nome da Comanda">
+            <button onclick="adicionarComanda()">Nova Comanda</button>
+        </div>
+        
+        <label for="comandaAtiva">Selecione a Comanda:</label>
+        <select id="comandaAtiva" onchange="exibirComandaSelecionada()">
+            <option value="">-- Nenhuma Comanda Selecionada --</option>
+        </select>
+        
+        <div class="selected-comanda" id="comandaAtivaBloco">
+            <strong>Comanda Selecionada:</strong> <span id="mesaNome"></span>
+            <ul id="pedidosDaComanda"></ul>
+            <strong id="totalDaComanda">Total: R$ 0,00</strong>
+            <button onclick="enviarPedido()" style="margin-top: 15px; width: 100%;">ENVIAR PEDIDO</button> 
+        </div>
+
+        </div>
+</div>
+
+<div class="kitchen-view" id="kitchenView">
+    <div class="kitchen-content">
+        <div class="kitchen-header-bar">
+            <button class="btn-kitchen-back" onclick="toggleKitchenView(event)">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-left">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Voltar
+            </button>
+            
+            <h2  style="font-size: 35.2px; margin: 0; text-align: center;">Comandas Abertas (Cozinha)</h2>
+            <div style="width: 100px; visibility: hidden;"></div> 
+        </div>
+
+        <div class="pedidos-cozinha-grid" id="pedidosAbertos">
+            <p style="text-align: center; color: #999; grid-column: 1 / -1;">Nenhum pedido pendente.</p>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// --- DEFINIÇÃO DOS DADOS E VARIÁVEIS (Mantidos) ---
+const cardapioData = [
+    {nome: "Hambúrguer Clássico", ingredientes: "Pão macio, carne suculenta 180g, queijo derretido e a maionese da casa.", valor: 20.00, categoria: "comida", imagemUrl: "assets/classico.png"},
+    {nome: "Cheeseburguer", ingredientes: "Pão, carne 180g, e uma fatia generosa de queijo cheddar cremoso.", valor: 25.00, categoria: "comida", imagemUrl: "assets/cheeseburguer.png"},
+    {nome: "X-Bacon", ingredientes: "Pão, carne 180g, queijo e tiras de bacon crocante.", valor: 28.00, categoria: "comida", imagemUrl: "assets/xbacon.png"},
+    {nome: "Veggie Burger", ingredientes: "Hambúrguer vegano artesanal, alface e tomate fresco.", valor: 22.00, categoria: "comida", imagemUrl: "assets/veggie.png"},
+    {nome: "Frango Burger", ingredientes: "Filé de frango temperado na chapa, queijo muçarela e salada no pão brioche.", valor: 24.00, categoria: "comida", imagemUrl: "assets/frango.png"},
+    {nome: "Cheddar Bacon", ingredientes: "Pão, carne 180g, queijo cheddar derretido e cubos de bacon crocante.", valor: 27.00, categoria: "comida", imagemUrl: "assets/cheddar_bacon.png"}, 
+    {nome: "X-Egg", ingredientes: "Pão, carne 180g, queijo, alface, tomate, ovo e maionese.", valor: 26.00, categoria: "comida", imagemUrl: "assets/xegg.png"},
+    {
+        nome: "Suco Natural", valor: 10.00, categoria: "bebida", imagemUrl: "assets/sucos.png", 
+        opcoes: ["Laranja", "Limão", "Abacaxi", "Caju", "Manga", "Maracujá", "Morango"]
+    },
+    {
+        nome: "Refrigerantes", valor: 8.00, categoria: "bebida", imagemUrl: "assets/refrigerantes.png", 
+        opcoes: [
+            "Guaraná Antárctica", "Soda Limonada", "Fanta Laranja", "Fanta Uva", "Sprite", 
+            "Coca-Cola Normal (Lata 350ml)", "Coca-Cola Normal (Garrafa 600ml)", "Coca-Cola Normal (Garrafa 1L)", 
+            "Coca-Cola Zero (Lata 350ml)", "Coca-Cola Zero (Garrafa 600ml)", "Coca-Cola Zero (Garrafa 1L)" 
+        ]
+    },
+];
+
+const cardapioDiv = document.getElementById('cardapio');
+const comandaAtivaSelect = document.getElementById('comandaAtiva');
+const novaComandaNome = document.getElementById('novaComandaNome');
+const comandaAtivaBloco = document.getElementById('comandaAtivaBloco');
+const pedidosDaComandaUl = document.getElementById('pedidosDaComanda');
+const totalDaComandaSpan = document.getElementById('totalDaComanda');
+
+// Elementos da Nova Tela de Cozinha
+const pedidosAbertosDiv = document.getElementById('pedidosAbertos');
+const mainAppView = document.getElementById('mainAppView');
+const kitchenView = document.getElementById('kitchenView');
+
+
+let comandasEmAberto = [];
+let pedidosPendentes = []; 
+let proximoComandaId = 1; 
+let itemEmAdicao = null; 
+
+// --- Funções Auxiliares e de Modal (Mantidas) ---
+function formatarHora(date) {
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    return `${hours}:${minutes}`;
+}
+
+function formatarMoeda(valor) {
+    return `R$ ${valor.toFixed(2).replace('.', ',')}`;
+}
+
+function showAlert(message, title = 'Aviso') {
+    const alertModalOverlay = document.getElementById('alertModal');
+    const alertMessage = document.getElementById('alertMessage');
+    const alertTitle = document.getElementById('alertTitle');
+    alertTitle.textContent = title;
+    alertMessage.textContent = message;
+    alertModalOverlay.style.display = 'flex';
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+function openModalChoice(itemIndex) {
+    const comandaId = parseInt(comandaAtivaSelect.value);
+    if (!comandaId) {
+        showAlert("Selecione uma comanda/mesa primeiro para anotar o pedido!", "Erro de Seleção"); 
+        return;
+    }
+    
+    const item = cardapioData[itemIndex];
+    document.getElementById('modalTitle').textContent = `Selecione a Opção de ${item.nome}:`;
+    const modalOptionsContainer = document.getElementById('modalOptionsContainer');
+    modalOptionsContainer.innerHTML = '';
+    
+    item.opcoes.forEach(opcao => {
+        const button = document.createElement('button');
+        button.classList.add('modal-option-btn');
+        button.textContent = opcao;
+        button.addEventListener('click', () => {
+            handleChoice(itemIndex, opcao);
+            closeModal('choiceModal');
+        });
+        modalOptionsContainer.appendChild(button);
+    });
+    
+    document.getElementById('choiceModal').style.display = 'flex';
+}
+
+function openNoteModal(itemIndex) {
+    const comandaId = parseInt(comandaAtivaSelect.value);
+    if (!comandaId) {
+        showAlert("Selecione uma comanda/mesa primeiro para anotar o pedido!", "Erro de Seleção");
+        return;
+    }
+
+    itemEmAdicao = itemIndex; 
+    const item = cardapioData[itemIndex];
+    
+    document.getElementById('itemNoteName').textContent = item.nome;
+    document.getElementById('itemNoteTextarea').value = ''; 
+    
+    document.getElementById('noteModal').style.display = 'flex';
+}
+
+function addItemToComanda(itemIndex, sabor = null, nota = null) {
+    const comandaId = parseInt(comandaAtivaSelect.value);
+    const comanda = comandasEmAberto.find(c => c.id === comandaId);
+    
+    if (!comanda) return; 
+
+    let item = {...cardapioData[itemIndex]}; 
+    
+    if (sabor) {
+        item.sabor = sabor;
+    }
+    if (nota) {
+        item.nota = nota;
+    }
+    
+    comanda.itens.push(item);
+    comanda.total += item.valor;
+    
+    exibirComandaSelecionada();
+}
+
+function handleChoice(itemIndex, choice) {
+    addItemToComanda(itemIndex, choice);
+}
+
+// Event Listeners para botões do modal de Observação (Mantidos)
+document.getElementById('btnConfirmNote').addEventListener('click', () => {
+    const nota = document.getElementById('itemNoteTextarea').value.trim();
+    if (itemEmAdicao !== null) {
+        addItemToComanda(itemEmAdicao, null, nota);
+    }
+    closeModal('noteModal');
+    itemEmAdicao = null;
+});
+
+document.getElementById('btnSkipNote').addEventListener('click', () => {
+    if (itemEmAdicao !== null) {
+        addItemToComanda(itemEmAdicao); 
+    }
+    closeModal('noteModal');
+    itemEmAdicao = null;
+});
+
+// --- Funções de Inicialização e Renderização (Ajustadas) ---
+
+function inicializarComandasIniciais() {
+    for (let i = 1; i <= 10; i++) {
+        comandasEmAberto.push({ id: proximoComandaId++, nome: `Mesa ${i}`, itens: [], total: 0 });
+    }
+    comandasEmAberto.push({ id: proximoComandaId++, nome: "Balcão", itens: [], total: 0 });
+    renderComandasSelect();
+}
+
+function inicializarCardapio() {
+    cardapioDiv.innerHTML = '';
+    cardapioData.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.classList.add('item-card');
+        if (item.categoria === 'bebida') {
+            div.classList.add('bebida');
+        }
+        div.setAttribute('data-index', index);
+        
+        const imagemUrl = item.imagemUrl.startsWith('assets/') ? item.imagemUrl : `assets/${item.imagemUrl}`;
+
+        div.innerHTML = `
+            <img src="${imagemUrl}" alt="${item.nome}">
+            <h3>${item.nome}</h3>
+            <p>${item.ingredientes || 'Bebidas diversas para acompanhamento'}</p>
+            <strong>${formatarMoeda(item.valor)}</strong>
+        `;
+        
+        if (item.categoria === 'bebida') {
+            div.addEventListener('click', () => openModalChoice(index));
+        } else {
+            div.addEventListener('click', () => openNoteModal(index));
+        }
+        
+        cardapioDiv.appendChild(div);
+    });
+}
+
+
+function renderComandasSelect() {
+    comandaAtivaSelect.innerHTML = '<option value="">-- Nenhuma Comanda Selecionada --</option>';
+    comandasEmAberto.forEach(comanda => {
+        const option = document.createElement('option');
+        option.value = comanda.id;
+        option.textContent = comanda.nome;
+        comandaAtivaSelect.appendChild(option);
+    });
+    if (comandasEmAberto.length === 0) {
+        comandaAtivaSelect.value = '';
+    }
+}
+
+function exibirComandaSelecionada() {
+    const comandaId = parseInt(comandaAtivaSelect.value);
+    const comanda = comandasEmAberto.find(c => c.id === comandaId);
+    const mesaNomeSpan = document.getElementById('mesaNome');
+
+    if (!comanda) {
+        comandaAtivaBloco.style.display = 'none';
+        return;
+    }
+    
+    comandaAtivaBloco.style.display = 'block';
+    mesaNomeSpan.textContent = comanda.nome;
+    
+    pedidosDaComandaUl.innerHTML = '';
+    
+    comanda.itens.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.classList.add('pedido-item-ativo');
+        
+        const nomeExibicao = item.sabor ? `${item.nome} (${item.sabor})` : item.nome;
+        const notaExibicao = item.nota ? `<span class="note">Obs: ${item.nota}</span>` : '';
+
+        li.innerHTML = `
+            <span>
+                ${nomeExibicao} (${formatarMoeda(item.valor)})
+                ${notaExibicao}
+            </span>
+            <button onclick="removerItemComanda(${comandaId}, ${index})">Remover</button>
+        `;
+        pedidosDaComandaUl.appendChild(li);
+    });
+    
+    comanda.total = comanda.itens.reduce((sum, item) => sum + item.valor, 0); 
+    totalDaComandaSpan.textContent = `Total: ${formatarMoeda(comanda.total)}`;
+}
+
+// --- Funções de Ação (Ajustadas) ---
+
+function adicionarComanda() {
+    const nome = novaComandaNome.value.trim();
+    if (nome === "") {
+        showAlert("Digite o nome ou número da nova comanda.", "Atenção");
+        return;
+    }
+    
+    const novaComanda = { id: proximoComandaId++, nome: nome, itens: [], total: 0 };
+    comandasEmAberto.push(novaComanda);
+    renderComandasSelect();
+    comandaAtivaSelect.value = novaComanda.id; 
+    exibirComandaSelecionada();
+    novaComandaNome.value = '';
+}
+
+function removerItemComanda(comandaId, itemIndex) {
+    const comanda = comandasEmAberto.find(c => c.id === comandaId);
+    if (comanda) {
+        comanda.itens.splice(itemIndex, 1);
+        exibirComandaSelecionada();
+    }
+}
+
+function enviarPedido() {
+    const comandaId = parseInt(comandaAtivaSelect.value);
+    const comandaIndex = comandasEmAberto.findIndex(c => c.id === comandaId);
+
+    if (comandaIndex === -1 || comandasEmAberto[comandaIndex].itens.length === 0) {
+        showAlert("Comanda inválida ou sem itens para enviar!", "Erro de Envio");
+        return;
+    }
+    
+    const pedidoEnviado = comandasEmAberto.splice(comandaIndex, 1)[0];
+    pedidoEnviado.timestamp = new Date();
+    pedidosPendentes.push(pedidoEnviado);
+    
+    showAlert(`Pedido da ${pedidoEnviado.nome} enviado para a cozinha às ${formatarHora(pedidoEnviado.timestamp)}!`, "Pedido Enviado");
+    
+    renderComandasSelect();
+    exibirComandaSelecionada(); 
+    renderPedidosPendentes(); // Atualiza a nova tela da cozinha
+}
+
+function concluirPedido(pedidoId) {
+    const pedidoIndex = pedidosPendentes.findIndex(p => p.id === pedidoId);
+    
+    if (pedidoIndex > -1) {
+        const pedidoConcluido = pedidosPendentes.splice(pedidoIndex, 1)[0];
+        showAlert(`Pedido da ${pedidoConcluido.nome} CONCLUÍDO! (Valor: ${formatarMoeda(pedidoConcluido.total)})`, "Conclusão");
+    } else {
+        showAlert("Erro: Pedido não encontrado.", "Erro");
+    }
+
+    renderPedidosPendentes(); // Atualiza a nova tela da cozinha
+}
+
+/**
+ * Renderiza os pedidos pendentes na nova seção 'Visão Cozinha'.
+ */
+function renderPedidosPendentes() {
+    pedidosAbertosDiv.innerHTML = '';
+    pedidosPendentes.sort((a, b) => a.timestamp - b.timestamp);
+
+    if (pedidosPendentes.length === 0) {
+        pedidosAbertosDiv.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1 / -1;">Nenhum pedido pendente.</p>';
+        return;
+    }
+
+    pedidosPendentes.forEach(pedido => {
+        const div = document.createElement('div');
+        div.classList.add('comanda-cozinha-item');
+        
+        const horaPedido = formatarHora(pedido.timestamp);
+        const itensList = pedido.itens.map(item => {
+            const nomeItem = item.sabor ? `${item.nome} (${item.sabor})` : item.nome;
+            const notaItem = item.nota ? `<span style="display: block; font-style: italic; color: #a55; font-size: 0.9em;">Obs: ${item.nota}</span>` : '';
+            return `<li>${nomeItem}${notaItem}</li>`;
+        }).join('');
+
+        div.innerHTML = `
+            <h4 style="display: flex; justify-content: space-between; align-items: center;">
+                <span>${pedido.nome}</span>
+                <span style="font-size: 1.0em; color: #7f8c8d;">${horaPedido}</span>
+            </h4>
+            <span style="font-weight: 700; font-size: 1.5em; color: var(--cor-destaque-primaria);">${formatarMoeda(pedido.total)}</span>
+            <p style="font-weight: 600; margin-bottom: 3px; font-size: 0.9em; margin-top: 10px;">Itens:</p>
+            <ul>${itensList}</ul>
+            <button class="finalizar-btn" onclick="concluirPedido(${pedido.id})">FINALIZAR E COBRAR</button>
+        `;
+        pedidosAbertosDiv.appendChild(div);
+    });
+}
+
+/**
+ * Função para simular a navegação entre a tela principal e a tela da cozinha.
+ */
+function toggleKitchenView(event) {
+    event.preventDefault(); // Impede o link de recarregar a página
+    // Não usamos event.target aqui porque os botões são diferentes (a.btn-cozinha e button.btn-kitchen-back)
+    
+    const isKitchenVisible = kitchenView.style.display === 'flex';
+    const mainKitchenButton = document.querySelector('.btn-cozinha'); // O botão no header principal
+
+    if (isKitchenVisible) {
+        // Mudar para tela principal
+        kitchenView.style.display = 'none';
+        mainAppView.style.display = 'flex';
+        // Atualiza o botão principal
+        mainKitchenButton.textContent = 'Visão Cozinha';
+        mainKitchenButton.style.backgroundColor = 'var(--cor-destaque-secundaria)';
+    } else {
+        // Mudar para tela da cozinha
+        kitchenView.style.display = 'flex';
+        mainAppView.style.display = 'none';
+        // Atualiza o botão principal
+        mainKitchenButton.textContent = 'Voltar Anotação';
+        mainKitchenButton.style.backgroundColor = 'var(--cor-destaque-primaria)';
+        renderPedidosPendentes(); // Garante que a lista está atualizada ao entrar
+    }
+}
+
+// Inicia o sistema
+inicializarComandasIniciais(); 
+inicializarCardapio(); 
+renderComandasSelect();
+exibirComandaSelecionada(); 
+</script>
+</body>
+</html>
